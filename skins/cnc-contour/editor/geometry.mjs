@@ -31,6 +31,31 @@ function geometry(){
   return DXF_PREFIX.replace("__CNC_HANDSEED__",hex(handle))+out.join("\n")+"\n"+DXF_SUFFIX;
  }
  function sample(seg){validate(seg);const p=[seg[0].a];for(const s of seg){if(s.kind==="line")p.push(s.b);else{const a=angle(s.a,s.c),d=sweep(s),r=dist(s.a,s.c),n=Math.max(8,Math.ceil(Math.abs(d)*32));for(let i=1;i<n;i++){const t=a+d*i/n;p.push({z:s.c.z+r*Math.cos(t),r:s.c.r+r*Math.sin(t)});}p.push(s.b);}}return p;}
- return {point,line,arc,validate,vertices,dxf,sample};
+  
+ // Parametric operations in physical millimetres, no machine moves.
+ function corner(seg,target,kind,size){
+  validate(seg);validPoint(target);if(!finite(size)||size<=EPS)throw Error("Размер должен быть больше нуля");
+  if(!["chamfer","fillet"].includes(kind))throw Error("Неизвестная операция");
+  const last=seg.at(-1);if(last.kind!=="line")throw Error("Нужен предыдущий прямой отрезок");
+  const a=last.a,b=last.b,l1=dist(a,b),l2=dist(b,target);
+  if(l2<=EPS)throw Error("Укажите следующую конечную точку");
+  const u={z:(b.z-a.z)/l1,r:(b.r-a.r)/l1},v={z:(target.z-b.z)/l2,r:(target.r-b.r)/l2};
+  const dot=Math.max(-1,Math.min(1,u.z*v.z+u.r*v.r)),cross=u.z*v.r-u.r*v.z,turn=Math.atan2(Math.abs(cross),dot);
+  if(turn<1e-6||Math.PI-turn<1e-6)throw Error("Прямой угол поворота 0° или 180° недопустим");
+  const d=kind==="fillet"?size*Math.tan(turn/2):size;
+  if(d>=l1-EPS||d>=l2-EPS)throw Error("Размер слишком большой для соседних отрезков");
+  const t1={z:b.z-u.z*d,r:b.r-u.r*d},t2={z:b.z+v.z*d,r:b.r+v.r*d};
+  let middle=line(t1,t2);
+  if(kind==="fillet"){const sign=Math.sign(cross),c={z:t1.z-sign*u.r*size,r:t1.r+sign*u.z*size};middle=arc(t1,t2,c,cross<0);}
+  const next=[...seg.slice(0,-1),line(a,t1),middle,line(t2,target)];validate(next);return next;
+ }
+ function groove(a,width,depth,direction,profile){
+  validPoint(a);if(!finite(width)||!finite(depth)||width<=EPS||depth<=EPS)throw Error("Ширина и глубина должны быть больше нуля");
+  if(![-1,1].includes(direction)||!["outer","inner"].includes(profile))throw Error("Недопустимое направление или профиль");
+  const r=a.r+(profile==="inner"?depth:-depth),z=a.z+direction*width;
+  const b={z:a.z,r},c={z,r},d={z,r:a.r},next=[line(a,b),line(b,c),line(c,d)];
+  validate(next);return next;
+ }
+ return {point,line,arc,validate,vertices,dxf,sample,corner,groove};
 }
-export const {point,line,arc,validate,vertices,dxf,sample}=geometry();
+export const {point,line,arc,validate,vertices,dxf,sample,corner,groove}=geometry();
