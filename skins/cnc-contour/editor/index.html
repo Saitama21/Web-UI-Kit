@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CNC Контур · редактор</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#101820">
 <link rel="stylesheet" href="../../../assets/tokens.css"><link rel="stylesheet" href="../../../assets/components.css"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../skin.css">
 <style>.cnc .coords-wrap{max-height:40vh;overflow:auto}.cnc .plot svg{display:block}.cnc select.input{width:100%}.cnc [hidden]{display:none!important}.cnc .editor-actions{display:flex;gap:6px;flex-wrap:wrap}.cnc .editor-actions .btn{flex:1}.cnc .panel{min-width:0}.cnc .input{width:100%}.cnc .plot{min-height:200px}</style></head>
-<body class="cnc"><main class="app-shell"><header class="title"><h1>CNC Контур</h1><span class="chip">Редактор · alpha</span></header>
+<body class="cnc"><main class="app-shell"><header class="title"><h1>CNC Контур</h1><span class="chip" id="offline-state" aria-live="polite">Редактор · alpha</span></header>
 <div class="layout"><section class="panel stack" data-view="params"><h2>Параметры элемента</h2>
 <label>Тип профиля<select class="input" id="profile"><option value="outer">Наружный</option><option value="inner">Внутренний</option></select></label>
 <form class="stack" id="origin"><h2>Начало профиля</h2><label>X ⌀, мм<input class="input" name="x" type="number" min="0" step="any" required value="60"></label><label>Z, мм<input class="input" name="z" type="number" step="any" required value="0"></label><button class="btn" type="submit">Задать начало / очистить</button></form>
@@ -35,17 +36,24 @@ function render(){
  const tr=$('rows').insertRow();[i+1,fmt(p.x),fmt(p.z)].forEach(v=>tr.insertCell().textContent=v);});
  $('undo').disabled=!segments.length;$('export').disabled=!segments.length;
 }
-function run(f){try{f();render();status('Элементов: '+segments.length+' · базовые проверки');}catch(e){status(e.message,true);}}
+const DRAFT_KEY='cnc-contour:draft:v1';
+function draft(){return {version:1,units:'mm',profile:$('profile').value,start,segments};}
+function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft()));return true;}catch{return false;}}
+function restore(d){if(!d||d.version!==1||d.units!=='mm'||!['outer','inner'].includes(d.profile)||!Array.isArray(d.segments)||d.segments.length>2000)throw Error('Неподдерживаемый проект');if(typeof d.start?.r!=='number')throw Error('Некорректное начало');const s=g.point(d.start.z,d.start.r*2);if(d.segments.length){g.validate(d.segments);if(Math.hypot(s.z-d.segments[0].a.z,s.r-d.segments[0].a.r)>1e-7)throw Error('Начало не совпадает');}start=s;segments=d.segments;$('profile').value=d.profile;zoom=1;}
+function run(f){try{f();render();const saved=persist();status('Элементов: '+segments.length+' · '+(saved?'черновик сохранён':'локальное сохранение недоступно'));}catch(e){status(e.message,true);}}
 $('origin').addEventListener('submit',e=>{e.preventDefault();run(()=>{if(segments.length&&!confirm('Очистить текущий профиль?'))return;start=g.point(num(e.target,'z'),num(e.target,'x'));segments=[];zoom=1;});});
 $('kind').onchange=()=>{$('arc-fields').hidden=$('kind').value!=='arc';};
-$('element').addEventListener('submit',e=>{e.preventDefault();run(()=>{const f=e.target,b=g.point(num(f,'z'),num(f,'x')),a=end(),s=$('kind').value==='arc'?g.arc(a,b,{z:num(f,'cz'),r:num(f,'cx')/2},f.elements.direction.value==='cw'):g.line(a,b);const next=[...segments,s];g.validate(next);segments=next;});});
+$('element').addEventListener('submit',e=>{e.preventDefault();run(()=>{const f=e.target,b=g.point(num(f,'z'),num(f,'x')),a=end(),s=$('kind').value==='arc'?g.arc(a,b,{z:num(f,'cz'),r:num(f,'cx')/2},f.elements.direction.value==='cw'):g.line(a,b);if(segments.length>=2000)throw Error('Максимум 2000 элементов');const next=[...segments,s];g.validate(next);segments=next;});});
 $('undo').onclick=()=>run(()=>{segments=segments.slice(0,-1)});
 $('example').onclick=()=>run(()=>{if(segments.length&&!confirm('Заменить текущий профиль примером?'))return;start=g.point(0,60);const p=g.point;segments=[g.line(start,p(-18,60)),g.line(p(-18,60),p(-20,56)),g.line(p(-20,56),p(-20,50)),g.line(p(-20,50),p(-45,50)),g.arc(p(-45,50),p(-50,40),p(-45,40),false),g.line(p(-50,40),p(-50,30))];zoom=1;$('profile').value='outer';});
 $('zoom-in').onclick=()=>{zoom=Math.min(4,zoom*1.25);render()};$('zoom-out').onclick=()=>{zoom=Math.max(.25,zoom/1.25);render()};$('fit').onclick=()=>{zoom=1;render()};
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('export').onclick=()=>run(()=>download('contour.dxf',g.dxf(segments),'application/dxf'));
-$('save').onclick=()=>run(()=>download('contour.json',JSON.stringify({version:1,units:'mm',profile:$('profile').value,start,segments},null,2),'application/json'));
-$('load').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>2000000)throw Error('Файл слишком большой');const d=JSON.parse(await file.text());run(()=>{if(d.version!==1||d.units!=='mm'||!['outer','inner'].includes(d.profile)||!Array.isArray(d.segments)||d.segments.length>2000)throw Error('Неподдерживаемый проект');const s=g.point(d.start.z,d.start.r*2);if(d.segments.length){g.validate(d.segments);if(Math.hypot(s.z-d.segments[0].a.z,s.r-d.segments[0].a.r)>1e-7)throw Error('Начало не совпадает');}start=s;segments=d.segments;$('profile').value=d.profile;zoom=1;});}catch(err){status(err.message,true)}finally{e.target.value=''}};
+$('save').onclick=()=>run(()=>download('contour.json',JSON.stringify(draft(),null,2),'application/json'));
+$('load').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>2000000)throw Error('Файл слишком большой');const d=JSON.parse(await file.text());run(()=>{restore(d)});}catch(err){status(err.message,true)}finally{e.target.value=''}};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-go]').forEach(k=>k.removeAttribute('aria-current'));b.setAttribute('aria-current','true');document.querySelectorAll('[data-view]').forEach(k=>k.classList.toggle('shown',k.dataset.view===b.dataset.go));});
+$('profile').addEventListener('change',()=>{if(!persist())status('Локальное сохранение недоступно',true);});
+try{const saved=localStorage.getItem(DRAFT_KEY);if(saved){restore(JSON.parse(saved));status('Черновик восстановлен');}}catch{status('Не удалось восстановить черновик',true);}
 render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('offline-state').textContent='Alpha · кэш готов';}).catch(()=>{$('offline-state').textContent='Alpha · без офлайн-кэша';});}
 </script></body></html>
