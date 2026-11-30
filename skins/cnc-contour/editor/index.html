@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CNC Контур · редактор</title>
+<link rel="stylesheet" href="../../../assets/tokens.css"><link rel="stylesheet" href="../../../assets/components.css"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../skin.css">
+<style>.cnc .coords-wrap{max-height:40vh;overflow:auto}.cnc .plot svg{display:block}.cnc select.input{width:100%}.cnc [hidden]{display:none!important}.cnc .editor-actions{display:flex;gap:6px;flex-wrap:wrap}.cnc .editor-actions .btn{flex:1}.cnc .panel{min-width:0}.cnc .input{width:100%}.cnc .plot{min-height:200px}</style></head>
+<body class="cnc"><main class="app-shell"><header class="title"><h1>CNC Контур</h1><span class="chip">Редактор · alpha</span></header>
+<div class="layout"><section class="panel stack" data-view="params"><h2>Параметры элемента</h2>
+<label>Тип профиля<select class="input" id="profile"><option value="outer">Наружный</option><option value="inner">Внутренний</option></select></label>
+<form class="stack" id="origin"><h2>Начало профиля</h2><label>X ⌀, мм<input class="input" name="x" type="number" min="0" step="any" required value="60"></label><label>Z, мм<input class="input" name="z" type="number" step="any" required value="0"></label><button class="btn" type="submit">Задать начало / очистить</button></form>
+<form class="stack" id="element"><label>Элемент<select class="input" id="kind"><option value="line">Отрезок / фаска / конус</option><option value="arc">Дуга по центру</option></select></label><label>Конец X ⌀, мм<input class="input" name="x" type="number" min="0" step="any" required value="60"></label><label>Конец Z, мм<input class="input" name="z" type="number" step="any" required value="-20"></label>
+<div id="arc-fields" class="stack" hidden><label>Центр X ⌀, мм<input class="input" name="cx" type="number" step="any" value="40"></label><label>Центр Z, мм<input class="input" name="cz" type="number" step="any" value="-45"></label><label>Направление в плоскости Z/R<select class="input" name="direction"><option value="ccw">Против часовой</option><option value="cw">По часовой</option></select></label></div>
+<button class="btn primary" type="submit">Добавить элемент</button></form><div class="editor-actions"><button class="btn" id="undo">Отменить</button><button class="btn" id="example">Пример</button></div><p class="small muted">Фаски задаются конечной точкой; специальные параметрические операции ещё не подключены.</p></section>
+<section class="panel stack shown" data-view="draw"><h2>Профиль X/Z</h2><div class="plot"><svg id="drawing" viewBox="0 0 400 260" role="img" aria-label="Чертёж профиля"><g id="axes"></g><path id="curve" fill="none" stroke="#45dbf8" stroke-width="2.5" stroke-linejoin="round"/><g id="nodes"></g></svg></div><p class="small muted">Z горизонтально, физический радиус вертикально. Подписи узлов — X в диаметрах.</p><div class="editor-actions"><button class="btn" id="zoom-in">+</button><button class="btn" id="zoom-out">−</button><button class="btn" id="fit">Вписать</button></div></section>
+<section class="panel stack" data-view="coords"><h2>Координаты X/Z</h2><div class="coords-wrap"><table class="coords"><thead><tr><th>№</th><th>X ⌀</th><th>Z</th></tr></thead><tbody id="rows"></tbody></table></div><output class="badge" data-state="idle" id="status" aria-live="polite">Задайте профиль</output><button class="btn" id="export"><span class="icon" data-icon-name="export"></span> Экспорт DXF</button><button class="btn" id="save">Скачать JSON проекта</button><label>Открыть JSON<input class="input" id="load" type="file" accept=".json,application/json"></label><button class="btn" disabled>MPF / SPF</button><p class="small muted">DXF — только геометрия. Импорт на 828D, самопересечения и касательные не проверены.</p></section></div></main>
+<nav class="dock" aria-label="Разделы"><button class="btn" data-go="params"><span class="icon" data-icon-name="line"></span>Параметры</button><button class="btn" data-go="draw" aria-current="true"><span class="icon" data-icon-name="zoom"></span>Чертёж</button><button class="btn" data-go="coords"><span class="icon" data-icon-name="table"></span>Координаты</button></nav>
+<script type="module">
+import * as g from './geometry.mjs';
+const $=id=>document.getElementById(id),num=(form,name)=>form.elements[name].value.trim()===''?NaN:Number(form.elements[name].value),ns='http://www.w3.org/2000/svg';
+let start=g.point(0,60),segments=[],zoom=1;
+const end=()=>segments.at(-1)?.b??start;
+const fmt=n=>Number(n.toFixed(3)).toString();
+function status(msg,bad=false){$('status').textContent=msg;$('status').dataset.state=bad?'invalid':'idle';}
+function svg(tag,attrs,parent,txt){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(txt!==undefined)e.textContent=txt;parent.append(e);}
+function render(){
+ const verts=segments.length?g.vertices(segments):[{z:start.z,x:2*start.r}];
+ const pts=segments.length?g.sample(segments):[start],xs=pts.map(p=>p.z),ys=pts.map(p=>p.r);
+ const lo=Math.min(0,...xs),hi=Math.max(0,...xs),top=Math.max(1,...ys),mid=(lo+hi)/2;
+ const scale=Math.min(320/Math.max(hi-lo,1),190/top)*zoom;
+ const sx=z=>200+(z-mid)*scale,sy=r=>226-r*scale;
+ $('axes').replaceChildren();$('nodes').replaceChildren();
+ svg('path',{d:'M 12 226 H 388 M '+sx(0)+' 12 V 238',stroke:'#859aac','stroke-dasharray':'4 4',fill:'none'},$('axes'));
+ svg('text',{x:365,y:244},$('axes'),'Z');svg('text',{x:12,y:20},$('axes'),'X ⌀');
+ $('curve').setAttribute('d',pts.map((p,i)=>(i?'L':'M')+sx(p.z)+' '+sy(p.r)).join(' '));
+ $('rows').replaceChildren();
+ verts.forEach((p,i)=>{svg('circle',{cx:sx(p.z),cy:sy(p.x/2),r:3,fill:'#45dbf8'},$('nodes'));svg('text',{x:sx(p.z)+4,y:sy(p.x/2)-7},$('nodes'),String(i+1));
+ const tr=$('rows').insertRow();[i+1,fmt(p.x),fmt(p.z)].forEach(v=>tr.insertCell().textContent=v);});
+ $('undo').disabled=!segments.length;$('export').disabled=!segments.length;
+}
+function run(f){try{f();render();status('Элементов: '+segments.length+' · базовые проверки');}catch(e){status(e.message,true);}}
+$('origin').addEventListener('submit',e=>{e.preventDefault();run(()=>{if(segments.length&&!confirm('Очистить текущий профиль?'))return;start=g.point(num(e.target,'z'),num(e.target,'x'));segments=[];zoom=1;});});
+$('kind').onchange=()=>{$('arc-fields').hidden=$('kind').value!=='arc';};
+$('element').addEventListener('submit',e=>{e.preventDefault();run(()=>{const f=e.target,b=g.point(num(f,'z'),num(f,'x')),a=end(),s=$('kind').value==='arc'?g.arc(a,b,{z:num(f,'cz'),r:num(f,'cx')/2},f.elements.direction.value==='cw'):g.line(a,b);const next=[...segments,s];g.validate(next);segments=next;});});
+$('undo').onclick=()=>run(()=>{segments=segments.slice(0,-1)});
+$('example').onclick=()=>run(()=>{if(segments.length&&!confirm('Заменить текущий профиль примером?'))return;start=g.point(0,60);const p=g.point;segments=[g.line(start,p(-18,60)),g.line(p(-18,60),p(-20,56)),g.line(p(-20,56),p(-20,50)),g.line(p(-20,50),p(-45,50)),g.arc(p(-45,50),p(-50,40),p(-45,40),false),g.line(p(-50,40),p(-50,30))];zoom=1;$('profile').value='outer';});
+$('zoom-in').onclick=()=>{zoom=Math.min(4,zoom*1.25);render()};$('zoom-out').onclick=()=>{zoom=Math.max(.25,zoom/1.25);render()};$('fit').onclick=()=>{zoom=1;render()};
+function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('export').onclick=()=>run(()=>download('contour.dxf',g.dxf(segments),'application/dxf'));
+$('save').onclick=()=>run(()=>download('contour.json',JSON.stringify({version:1,units:'mm',profile:$('profile').value,start,segments},null,2),'application/json'));
+$('load').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>2000000)throw Error('Файл слишком большой');const d=JSON.parse(await file.text());run(()=>{if(d.version!==1||d.units!=='mm'||!['outer','inner'].includes(d.profile)||!Array.isArray(d.segments)||d.segments.length>2000)throw Error('Неподдерживаемый проект');const s=g.point(d.start.z,d.start.r*2);if(d.segments.length){g.validate(d.segments);if(Math.hypot(s.z-d.segments[0].a.z,s.r-d.segments[0].a.r)>1e-7)throw Error('Начало не совпадает');}start=s;segments=d.segments;$('profile').value=d.profile;zoom=1;});}catch(err){status(err.message,true)}finally{e.target.value=''}};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-go]').forEach(k=>k.removeAttribute('aria-current'));b.setAttribute('aria-current','true');document.querySelectorAll('[data-view]').forEach(k=>k.classList.toggle('shown',k.dataset.view===b.dataset.go));});
+render();
+</script></body></html>
