@@ -1,0 +1,14 @@
+{
+  "format": "cnc-contour-geometry-example/1",
+  "notice": "Non-executable geometry only; not a Siemens file",
+  "units": "mm",
+  "coordinates": "physical z and radius",
+  "profile": "outer",
+  "open": true,
+  "start": {"z": 0, "r": 30},
+  "segments": [
+    {"kind": "line", "end": {"z": -20, "r": 30}},
+    {"kind": "line", "end": {"z": -20, "r": 25}},
+    {"kind": "line", "end": {"z": -50, "r": 25}}
+  ]
+}

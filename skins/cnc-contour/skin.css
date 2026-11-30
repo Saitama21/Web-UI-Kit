@@ -1,0 +1,40 @@
+.cnc{background:radial-gradient(ellipse at 45% 0,#182536,var(--bg) 55%);min-width:0}
+.cnc .app-shell{min-height:100dvh;padding:16px 14px calc(86px + env(safe-area-inset-bottom));max-width:1280px;margin:auto;display:flex;flex-direction:column;gap:10px}
+.cnc .title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cnc h1{font-size:clamp(20px,4vw,29px);letter-spacing:-.03em}
+.cnc h2{font-size:15px}
+.cnc .layout{display:grid;grid-template-columns:minmax(176px,1fr) minmax(260px,2.35fr) minmax(180px,1fr);align-items:start;gap:8px}
+.cnc .panel{border-radius:var(--panel-radius);padding:12px;background:linear-gradient(150deg,var(--raised),var(--surface))}
+.cnc .stack{gap:8px;align-content:start}
+.cnc .btn,.cnc .input{min-height:var(--touch);border-radius:var(--control-radius)}
+.cnc .btn.primary,.cnc .btn[aria-selected=true],.cnc .dock .btn[aria-current=true]{background:var(--action);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.cnc .btn:not(:disabled):active{filter:brightness(.80)}
+.cnc .btn:disabled{opacity:.48}
+.cnc .icon{width:19px;height:19px;background:currentColor;mask:var(--symbol) center/contain no-repeat}
+.cnc [data-icon-name=line]{--symbol:url(icons/line.svg)}
+.cnc [data-icon-name=arc]{--symbol:url(icons/arc.svg)}
+.cnc [data-icon-name=chamfer]{--symbol:url(icons/chamfer.svg)}
+.cnc [data-icon-name=radius]{--symbol:url(icons/radius.svg)}
+.cnc [data-icon-name=groove]{--symbol:url(icons/groove.svg)}
+.cnc [data-icon-name=zoom]{--symbol:url(icons/zoom.svg)}
+.cnc [data-icon-name=table]{--symbol:url(icons/table.svg)}
+.cnc [data-icon-name=export]{--symbol:url(icons/export.svg)}
+.cnc label{display:grid;gap:4px}
+.cnc .input{font-variant-numeric:tabular-nums}
+.cnc .badge{display:flex;align-items:center;border:1px solid #336b58;background:#11362e;color:var(--ok);min-height:36px;padding:4px 8px;border-radius:8px;font-size:13px}
+.cnc .badge[data-state=invalid]{border-color:#8a5260;background:#3a2330;color:var(--danger)}
+.cnc .badge[data-state=idle]{border-color:var(--border);background:var(--surface);color:var(--muted)}
+.cnc .tabs{display:flex;flex-wrap:wrap;gap:6px}
+.cnc .tabs .btn{flex:1}
+.cnc .plot{display:grid;place-items:center;width:100%;min-height:160px;aspect-ratio:1.72;background-color:#09131d;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px;border:1px solid var(--border);border-radius:8px}
+.cnc .plot svg{width:100%;height:100%;max-height:380px}
+.cnc .plot text{font:11px system-ui;fill:var(--muted)}
+.cnc .coords{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.cnc .coords td,.cnc .coords th{border:1px solid var(--border);text-align:right;padding:4px 7px}
+.cnc .iconbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px}
+.cnc .iconbar button{padding:4px}
+.cnc .iconbar [aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#07344d}
+.cnc .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:2px;width:87%;height:68px;display:flex;gap:5px;padding:5px;align-items:stretch;z-index:10;border:1px solid var(--border);border-radius:12px;background:#101d2af5;box-shadow:0 4px 20px #0009}
+.cnc .dock .btn{min-width:0;flex:1;padding:3px;display:flex;flex-direction:column;gap:0;font-size:clamp(10px,3vw,13px)}
+@media (max-width:710px){.cnc .layout{display:block}.cnc .layout [data-view]:not(.shown){display:none}.cnc .app-shell{min-height:100dvh;padding-top:12px}.cnc .plot{aspect-ratio:1.23}.cnc .panel{max-height:calc(100dvh - 166px);overflow:auto}.cnc .plot svg{max-height:250px}}
+@media(prefers-reduced-motion:no-preference){.cnc .btn{transition:filter var(--fast),background-color var(--fast),border-color var(--fast)}}
