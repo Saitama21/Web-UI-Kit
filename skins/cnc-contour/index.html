@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNC Контур · пилот компонентов</title>
+<link rel="stylesheet" href="../../assets/tokens.css"><link rel="stylesheet" href="../../assets/components.css">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="skin.css"><script src="demo.js" defer></script>
+</head>
+<body class="cnc">
+<main class="app-shell">
+  <header class="title"><h1>CNC Контур</h1><span class="chip">Пилот v0.1.0</span></header>
+  <div class="layout">
+    <section class="panel stack" data-view="params" aria-label="Параметры элемента">
+      <h2>Параметры элемента</h2>
+      <div class="iconbar" aria-label="Тип элемента">
+        <button class="btn" type="button" aria-label="Отрезок" aria-pressed="true" data-kind="Отрезок"><span class="icon" data-icon-name="line"></span></button>
+        <button class="btn" type="button" aria-label="Дуга" aria-pressed="false" data-kind="Дуга"><span class="icon" data-icon-name="arc"></span></button>
+        <button class="btn" type="button" aria-label="Фаска" aria-pressed="false" data-kind="Фаска"><span class="icon" data-icon-name="chamfer"></span></button>
+        <button class="btn" type="button" aria-label="Скругление" aria-pressed="false" data-kind="Скругление"><span class="icon" data-icon-name="radius"></span></button>
+        <button class="btn" type="button" aria-label="Канавка" aria-pressed="false" data-kind="Канавка"><span class="icon" data-icon-name="groove"></span></button>
+      </div>
+      <form id="sample" class="stack" novalidate>
+        <label for="diameter">Диаметр X (⌀), мм<input class="input" id="diameter" type="number" min="0.001" max="1000" step="any" value="60" inputmode="decimal" required></label>
+        <button class="btn primary" type="submit">Применить</button><p id="field-feedback" class="small" aria-live="polite"></p>
+      </form>
+      <p class="muted small" id="kind-note">Отрезок · образец интерфейса</p>
+    </section>
+    <section class="panel stack shown" data-view="draw" aria-label="Чертёж">
+      <div class="tabs" role="tablist" aria-label="Вид чертежа">
+        <button class="btn" type="button" role="tab" id="profile-tab" aria-selected="true" aria-controls="profile">Профиль X/Z</button>
+        <button class="btn" type="button" role="tab" id="scheme-tab" aria-selected="false" aria-controls="scheme" tabindex="-1">Схема</button>
+      </div>
+      <div class="plot" role="tabpanel" id="profile" aria-labelledby="profile-tab" tabindex="0">
+        <svg viewBox="0 0 320 200" role="img" aria-label="Открытый ступенчатый профиль, условный рисунок">
+          <defs><linearGradient id="steel" x2="0%" y2="100%"><stop stop-color="#8799b5"/><stop offset=".48" stop-color="#405363"/><stop offset=".77" stop-color="#8398a9"/><stop offset="1" stop-color="#344653"/></linearGradient></defs>
+          <path d="M38 162H301M38 162V21" stroke="#859aac" fill="none"/>
+          <path fill="url(#steel)" d="M60 139V56H110L122 72H170L181 88H227L238 103H280V139Z"/>
+          <path d="M60 56H110L122 72H170L181 88H227L238 103H280" fill="none" stroke="#45dbf8" stroke-width="2"/>
+          <path d="M44 117H290" stroke="#9cb7c9" stroke-dasharray="4 3"/>
+          <text x="42" y="30">X (⌀)</text><text x="298" y="154">Z</text><text id="plot-label" x="66" y="49">⌀60</text>
+        </svg>
+      </div>
+      <div class="stack" role="tabpanel" id="scheme" aria-labelledby="scheme-tab" tabindex="0" hidden>
+        <p>Ноль Z на торце. X на экране — диаметр; физическая модель хранит радиус.</p>
+        <p class="muted small">Демонстрация оформления, не расчёт траектории.</p>
+      </div>
+    </section>
+    <section class="panel stack" data-view="coords" aria-label="Координаты и экспорт">
+      <h2>Координаты X/Z</h2>
+      <table class="coords"><thead><tr><th scope="col">№</th><th scope="col">X (⌀)</th><th scope="col">Z, мм</th></tr></thead><tbody><tr><td>1</td><td id="coord">60.000</td><td>0.000</td></tr><tr><td>2</td><td id="coord2">60.000</td><td>−20.000</td></tr></tbody></table>
+      <output form="sample" class="badge" role="status" id="status" data-state="idle">Учебный профиль</output>
+      <a class="btn" href="fixtures/step.dxf" download><span class="icon" data-icon-name="export"></span> Тестовый DXF</a>
+      <button class="btn" disabled>MPF / SPF</button>
+      <p class="muted small">DXF содержит только фиксированный геометрический образец и не связан с полем выше.</p>
+    </section>
+  </div>
+</main>
+<nav class="dock" aria-label="Разделы пилота">
+  <button class="btn" type="button" data-go="params"><span class="icon" data-icon-name="line"></span>Параметры</button>
+  <button class="btn" type="button" data-go="draw" aria-current="true"><span class="icon" data-icon-name="zoom"></span>Чертёж</button>
+  <button class="btn" type="button" data-go="coords"><span class="icon" data-icon-name="table"></span>Координаты</button>
+</nav>
+</body>
+</html>

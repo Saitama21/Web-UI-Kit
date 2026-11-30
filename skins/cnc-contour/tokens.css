@@ -1,0 +1,10 @@
+/* CNC-001 pilot. Values are provisional until pixel comparison against source exports. */
+.cnc {
+  color-scheme:dark;
+  --bg:#090f17; --surface:#101b27; --raised:#182938; --border:#33495c;
+  --text:#f4f8fb; --muted:#a9becc; --accent:#54ddff; --on-accent:#051521;
+  --danger:#ffabb4; --ok:#7aedb5;
+  --panel-radius:12px; --control-radius:9px; --touch:44px;
+  --action:linear-gradient(180deg,#41e2ff,#119ae6);
+  --grid:rgba(87,145,180,.15); --fast:150ms;
+}
